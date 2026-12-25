@@ -1,0 +1,14 @@
+name: MinecraftMetrics
+version: '${version}'
+main: dev.minecraftmetrics.bukkit.BukkitPlugin
+description: Sends profiles to Grafana Pyroscope and JVM/server metrics to Grafana Mimir or Prometheus.
+# Ignored before 1.13; stops 1.13+ from loading its slow legacy-material support.
+api-version: '1.13'
+commands:
+  minecraftmetrics:
+    description: Shows what fills the heap, or saves what every thread is doing.
+    usage: /<command> <heap|dump>
+    permission: minecraftmetrics.admin
+permissions:
+  minecraftmetrics.admin:
+    default: op

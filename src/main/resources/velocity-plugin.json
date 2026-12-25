@@ -1,0 +1,7 @@
+{
+  "id": "minecraftmetrics",
+  "name": "MinecraftMetrics",
+  "version": "${version}",
+  "description": "Sends profiles to Grafana Pyroscope and JVM/proxy metrics to Grafana Mimir or Prometheus.",
+  "main": "dev.minecraftmetrics.velocity.VelocityPlugin"
+}

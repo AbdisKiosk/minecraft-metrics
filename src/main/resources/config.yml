@@ -1,0 +1,82 @@
+# MinecraftMetrics
+#
+# Nothing is sent until you fill in a url. Restart the server after editing.
+# The same file works on servers and proxies. Settings that make no sense on one of them are ignored there.
+
+# Identifies this server in Grafana: "service_name" in Pyroscope, "job" in Mimir/Prometheus.
+service-name: minecraft
+
+# Tells several servers with the same service-name apart. Empty = <hostname>:<server port>.
+instance: ''
+
+# Heap, garbage collection, threads, CPU, TPS, tick times, players, chunks and entities.
+# Sent as OTLP over HTTP. The full URL is needed, for example:
+#   Grafana Cloud:  https://otlp-gateway-prod-<region>.grafana.net/otlp/v1/metrics
+#   Mimir:          http://mimir:8080/otlp/v1/metrics
+#   Prometheus 3:   http://prometheus:9090/api/v1/otlp/v1/metrics
+#                   (start Prometheus with --web.enable-otlp-receiver)
+metrics:
+  url: ''
+  # Grafana Cloud: username = instance ID, password = access policy token.
+  username: ''
+  password: ''
+  # X-Scope-OrgID, only for self-hosted multi-tenant Mimir.
+  tenant-id: ''
+  interval-seconds: 15
+  # Split entity counts by type (ZOMBIE, ITEM, ...). Set to false for fewer time series.
+  entity-types: true
+  # Proxies only: ask each server behind the proxy for its server list entry with every push, to see if it is up.
+  # Those servers count this in minecraft_events_ping_total.
+  backend-ping: true
+  # Which classes fill the heap: objects and bytes per class, for the largest classes.
+  # Counting freezes the server for a moment, roughly 25 to 200 ms per GB of used heap.
+  # "/minecraftmetrics heap" does it right away. (On proxies the command is /minecraftmetricsproxy.)
+  heap-classes:
+    # 0 = only with the command.
+    interval-minutes: 30
+    count: 50
+
+# Text: incidents, crash reports, slow ticks and the server log, sent to Grafana Loki.
+#   Grafana Cloud:  https://logs-prod-<nnn>.grafana.net/loki/api/v1/push
+#   Self-hosted:    http://loki:3100/loki/api/v1/push
+loki:
+  url: ''
+  username: ''
+  password: ''
+  tenant-id: ''
+  # The whole server log. It contains what the console shows, such as chat, commands and players' IP addresses.
+  server-log: true
+
+# CPU, allocation and lock-contention flame graphs. Linux and macOS only (x64 and arm64).
+#   Grafana Cloud:  https://profiles-prod-<nnn>.grafana.net
+#   Self-hosted:    http://pyroscope:4040
+pyroscope:
+  url: ''
+  username: ''
+  password: ''
+  tenant-id: ''
+  upload-interval-seconds: 15
+  # itimer = CPU time (works everywhere), wall = also time spent waiting or sleeping.
+  event: itimer
+  # Record a sample per this many bytes allocated. Empty = off.
+  allocation: 512k
+  # Record lock waits longer than this. Empty = off.
+  lock: 10ms
+  # Also report where sampled objects that are still alive were created, for finding memory leaks.
+  # Ignored before Java 11.
+  live-heap: true
+
+# Saves what every thread is doing, and the minutes before, when something stops working: the main thread, a network
+# thread, a deadlock, a thread waiting long for a lock, or a thread using a full CPU core for over 30 seconds.
+# Also collects the crash reports after a crash.
+# Saved to the "incidents" folder next to this file, and sent to Loki if its url is set. "/minecraftmetrics dump" does it right away.
+incidents:
+  enabled: true
+  # How long something must be stuck.
+  freeze-seconds: 5
+  # Servers only: shows what a single tick was busy with when it took longer than this. At most one per minute. 0 = off.
+  slow-tick-millis: 250
+  # Older incidents are deleted. Each can take up to about 40 MB.
+  keep: 10
+  # Java's built-in recorder, needed for "the minutes before". Ignored before Java 11.
+  flight-recorder: true

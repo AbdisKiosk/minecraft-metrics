@@ -1,0 +1,78 @@
+plugins {
+    id 'java'
+}
+
+group = 'dev.minecraftmetrics'
+version = '1.1.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+// "main" is the same on every platform and cannot see any platform's classes. Each platform has its own source set on
+// top of it, so the compiler makes sure they never use each other. All go in one jar.
+def platforms = ['bukkit', 'bungee', 'velocity']
+
+sourceSets {
+    platforms.each { platform ->
+        create(platform) {
+            compileClasspath += sourceSets.main.output
+        }
+    }
+    test {
+        compileClasspath += sourceSets.bukkit.output
+        runtimeClasspath += sourceSets.bukkit.output
+    }
+}
+
+configurations {
+    bundled
+    implementation.extendsFrom bundled
+}
+
+dependencies {
+    // Compile against the OLDEST supported APIs; anything newer is looked up by reflection.
+    // "shaded" contains the API's own dependencies.
+    bukkitCompileOnly 'org.spigotmc:spigot-api:1.8.8-R0.1-SNAPSHOT:shaded@jar'
+    bungeeCompileOnly 'net.md-5:bungeecord-api:1.16-R0.4'
+    velocityCompileOnly 'com.velocitypowered:velocity-api:3.1.1'
+
+    // Part of BungeeCord and Velocity. Not used on Bukkit, which reads config.yml itself.
+    compileOnly 'org.yaml:snakeyaml:1.26'
+
+    // Already relocates its dependencies, so it cannot clash with the server's.
+    bundled 'io.pyroscope:agent:2.10.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+    testImplementation 'org.yaml:snakeyaml:1.26'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8 // Minecraft 1.8.8 servers commonly run on Java 8
+    options.compilerArgs << '-Xlint:-options'
+}
+
+compileVelocityJava {
+    options.release = 11 // needed by the oldest supported Velocity
+    options.compilerArgs << '-proc:none' // velocity-plugin.json is written by hand
+}
+
+processResources {
+    def props = [version: project.version]
+    inputs.properties props
+    filesMatching(['plugin.yml', 'bungee.yml', 'velocity-plugin.json']) { expand props }
+}
+
+jar {
+    archiveVersion = project.version.toString()
+    platforms.each { from sourceSets[it].output }
+    from({ configurations.bundled.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/versions/9/module-info.class', 'META-INF/proguard/**'
+    }
+    // No version-specific NMS names are used, so tell Paper 1.20.5+ not to remap the jar.
+    manifest { attributes 'paperweight-mappings-namespace': 'mojang' }
+}

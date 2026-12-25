@@ -1,0 +1,4 @@
+name: MinecraftMetrics
+version: '${version}'
+main: dev.minecraftmetrics.bungee.BungeePlugin
+description: Sends profiles to Grafana Pyroscope and JVM/proxy metrics to Grafana Mimir or Prometheus.

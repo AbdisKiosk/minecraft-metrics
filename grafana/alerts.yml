@@ -1,0 +1,33 @@
+# Alert rules for Mimir, Grafana Cloud or Prometheus.
+groups:
+  - name: minecraft
+    rules:
+      - alert: MinecraftServerStoppedReporting
+        expr: max by (job, instance) (max_over_time(minecraft_players_online[1h])) unless max by (job, instance) (minecraft_players_online)
+        annotations:
+          summary: "{{ $labels.instance }} has sent nothing for 5 minutes: crashed, stopped or completely frozen"
+      - alert: MinecraftServerFrozen
+        expr: minecraft_time_since_last_tick_seconds > 15
+        annotations:
+          summary: "The main thread of {{ $labels.instance }} is stuck"
+      - alert: MinecraftIncident
+        expr: increase(minecraft_incidents_total[5m]) > 0
+        annotations:
+          summary: "{{ $labels.kind }} on {{ $labels.instance }}, see the incidents folder of the plugin on the server"
+      - alert: MinecraftBackendDown
+        expr: minecraft_backend_up == 0
+        for: 2m
+        annotations:
+          summary: "The proxy {{ $labels.instance }} cannot reach the server {{ $labels.backend }}"
+      - alert: MinecraftLowTps
+        expr: minecraft_tps < 17
+        for: 3m
+        annotations:
+          summary: "{{ $labels.instance }} runs at {{ $value | humanize }} TPS"
+      - alert: MinecraftHeapAlmostFull
+        expr: >
+          sum by (job, instance) (jvm_memory_used_after_last_gc_bytes{jvm_memory_type="heap"})
+          / max by (job, instance) (jvm_heap_limit_bytes) > 0.85
+        for: 10m
+        annotations:
+          summary: "{{ $labels.instance }} has little heap left even after garbage collection"

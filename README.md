@@ -16,6 +16,29 @@ It sends:
 
 It only makes outgoing connections. No port is opened and nothing has to reach the server.
 
+## The dashboard
+
+These are from `grafana/dashboard.json`, with local test servers, simulated players and faults caused on purpose. The red
+areas are incidents.
+
+![TPS, tick time, players, entities, incidents and slow ticks of a server](docs/screenshots/server.png)
+
+**Heap**, down to the class:
+
+![Heap use over time and the classes that fill it](docs/screenshots/heap.png)
+
+**Incidents**, with the likely plugin:
+
+![Log lines of a stuck main thread and a blocked thread](docs/screenshots/incidents.png)
+
+**CPU profile**, down to the method:
+
+![Table and flame graph of CPU time by method](docs/screenshots/profile.png)
+
+**On a proxy**, players and problems per server behind it:
+
+![Network thread delay, players per backend and backend problems](docs/screenshots/proxy.png)
+
 ## Install
 
 1. Build with `./gradlew build` (needs a JDK 21+), or use a jar you already have.
